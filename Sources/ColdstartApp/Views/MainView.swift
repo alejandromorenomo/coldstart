@@ -5,70 +5,86 @@ struct MainView: View {
     @ObservedObject var vm: LauncherViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            // Header
-            HStack(alignment: .center, spacing: 10) {
-                Circle()
-                    .fill(vm.isServerRunning ? Color.green : (vm.systemSnapshot.hasFailures ? Color.orange : Color.signalRed))
-                    .frame(width: 10, height: 10)
-                    .shadow(color: (vm.isServerRunning ? Color.green : Color.signalRed).opacity(0.6), radius: 4)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Coldstart")
-                        .font(.system(size: 19, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("\(vm.config.activeModel.displayName) · \(vm.systemSnapshot.hardware.chipName) · \(String(format: "%.0f", vm.systemSnapshot.hardware.totalRAMGiB)) GiB")
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.5))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                Spacer()
-
-                if vm.isServerRunning {
-                    Button(action: { vm.stopServer() }) {
-                        Label("Stop", systemImage: "stop.fill")
-                            .font(.system(size: 11.5, weight: .semibold))
+        VStack(alignment: .leading, spacing: 0) {
+            // Fixed Top Header + Tab Switcher
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(alignment: .center, spacing: 10) {
+                    Circle()
+                        .fill(vm.isServerRunning ? Color.green : (vm.systemSnapshot.hasFailures ? Color.orange : Color.signalRed))
+                        .frame(width: 10, height: 10)
+                        .shadow(color: (vm.isServerRunning ? Color.green : Color.signalRed).opacity(0.6), radius: 4)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Coldstart")
+                            .font(.system(size: 18, weight: .bold))
                             .foregroundColor(.white)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(Color.red.opacity(0.85)))
+                        Text("\(vm.config.activeModel.displayName) · \(vm.systemSnapshot.hardware.chipName) · \(String(format: "%.0f", vm.systemSnapshot.hardware.totalRAMGiB)) GiB")
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.5))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                     }
-                    .buttonStyle(.plain)
+                    Spacer()
+
+                    if vm.isServerRunning {
+                        Button(action: { vm.stopServer() }) {
+                            Label("Stop", systemImage: "stop.fill")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Color.red.opacity(0.85)))
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-            }
 
-            // Tab Switcher
-            Picker("", selection: $vm.selectedTab) {
-                ForEach(LauncherViewModel.AppTab.allCases) { tab in
-                    Text(tab.rawValue).tag(tab)
+                Picker("", selection: $vm.selectedTab) {
+                    ForEach(LauncherViewModel.AppTab.allCases) { tab in
+                        Text(tab.rawValue).tag(tab)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .padding(.horizontal, 18)
+            .padding(.top, 30)
+            .padding(.bottom, 10)
 
-            if vm.selectedTab == .diagnostics {
-                DiagnosticsView(vm: vm)
-            } else {
-                launcherBody
+            // Scrollable Middle Content (adapts cleanly to 13"/14"/16" screens)
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if vm.selectedTab == .diagnostics {
+                        DiagnosticsView(vm: vm)
+                    } else {
+                        launcherControls
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 6)
             }
 
-            if let note = vm.statusBanner {
+            // Fixed Bottom Footer (RAM Bar + Primary Action Button always visible above Dock)
+            if vm.selectedTab == .launcher {
+                Divider().opacity(0.18)
+                launcherFooter
+                    .padding(.horizontal, 18)
+                    .padding(.top, 10)
+                    .padding(.bottom, 14)
+            } else if let note = vm.statusBanner {
                 Text(note)
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.55))
                     .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, 10)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 20)
-        .padding(.top, 34)
-        .frame(width: 580)
+        .frame(minWidth: 520, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
         .background(Color.bgCanvas)
         .preferredColorScheme(.dark)
     }
 
-    private var launcherBody: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var launcherControls: some View {
+        VStack(alignment: .leading, spacing: 11) {
             // Setup banner if model or llama-server is missing
             if vm.systemSnapshot.needsSetup {
                 HStack(spacing: 10) {
@@ -277,17 +293,21 @@ struct MainView: View {
                         .font(.system(size: 11))
                         .foregroundColor(.white.opacity(0.55))
                 }
-                .padding(12)
+                .padding(10)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.cardSurface))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.cardBorder, lineWidth: 1))
             }
+        }
+    }
 
+    private var launcherFooter: some View {
+        VStack(alignment: .leading, spacing: 10) {
             // Memory Bar & Metal Boost
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(String(format: "Est. RAM: %.1f / %.0f GiB", vm.memoryEstimate.totalGiB, vm.systemSnapshot.hardware.totalRAMGiB))
-                            .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
                             .foregroundColor(.white.opacity(0.85))
                         Spacer()
                         let metalMB = vm.systemSnapshot.hardware.metalWiredLimitMB
@@ -303,7 +323,7 @@ struct MainView: View {
                                 .frame(width: min(geo.size.width, geo.size.width * CGFloat(vm.memoryEstimate.totalGiB / max(vm.systemSnapshot.hardware.totalRAMGiB, 1.0))))
                         }
                     }
-                    .frame(height: 6)
+                    .frame(height: 5)
                 }
 
                 if let boostMB = vm.systemSnapshot.recommendation.recommendMetalBoostMB,
@@ -312,7 +332,6 @@ struct MainView: View {
                         .controlSize(.small)
                 }
             }
-            .padding(.horizontal, 4)
 
             // Primary Launch Button
             Button(action: {
@@ -324,13 +343,13 @@ struct MainView: View {
             }) {
                 HStack(spacing: 8) {
                     Image(systemName: vm.systemSnapshot.needsSetup ? "arrow.down.circle.fill" : "terminal.fill")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13.5, weight: .semibold))
                     Text(vm.systemSnapshot.needsSetup ? "Run Auto-Setup in Terminal" : "Launch \(vm.config.mode.label) in Terminal")
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
+                .padding(.vertical, 11)
                 .background(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(Color.signalRed)
@@ -338,6 +357,13 @@ struct MainView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.return, modifiers: [])
+
+            if let note = vm.statusBanner {
+                Text(note)
+                    .font(.system(size: 10.5))
+                    .foregroundColor(.white.opacity(0.55))
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
         }
     }
 }
