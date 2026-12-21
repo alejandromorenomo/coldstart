@@ -31,10 +31,10 @@ public enum ModelQuant: String, CaseIterable, Codable, Identifiable, Sendable {
 
     public var summary: String {
         switch self {
-        case .udQ2KXL: return "Ultra-compact 2-bit (~11.6 GiB) — emergency fit for 16 GB Macs"
-        case .udQ3KXL: return "Compact 3-bit (~13.2 GiB) — extra multitasking headroom on 24 GB"
-        case .udQ4KXL: return "QAT-aligned 4-bit (~14.6 GiB) — matches Meta's native INT4 quality"
-        case .udQ6KXL: return "High-precision 6-bit (~22.5 GiB) — for 48 GB+ Pro/Max Macs"
+        case .udQ2KXL: return "Ultra-compact 2-bit (~11.6 GiB), emergency fit for 16 GB Macs"
+        case .udQ3KXL: return "Compact 3-bit (~13.2 GiB), extra multitasking headroom on 24 GB"
+        case .udQ4KXL: return "QAT-aligned 4-bit (~14.6 GiB), matches Meta's native INT4 quality"
+        case .udQ6KXL: return "High-precision 6-bit (~22.5 GiB), for 48 GB+ Pro/Max Macs"
         }
     }
 }

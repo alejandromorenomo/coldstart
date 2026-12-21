@@ -148,7 +148,7 @@ struct MainView: View {
                             Button("Download") { vm.addModelFromHuggingFace() }
                                 .controlSize(.small)
                         }
-                        Text("Paste any Hugging Face GGUF URL or repo — Coldstart auto-picks the right quant for your Mac's RAM.")
+                        Text("Paste any Hugging Face GGUF URL or repo; Coldstart auto-picks the right quant for your Mac's RAM.")
                             .font(.system(size: 10.5))
                             .foregroundColor(.white.opacity(0.5))
                     }

@@ -1,10 +1,10 @@
 # Coldstart
 
-**Run any Hugging Face GGUF model (defaulting to Meta's Muse Glimmer 1.5 30B) completely offline on Apple Silicon — wired into Claude Code, Direct Chat, or a local API server in one command.**
+**Run any Hugging Face GGUF model (defaulting to Meta's Muse Glimmer 1.5 30B) completely offline on Apple Silicon, wired into Claude Code, Direct Chat, or a local API server in one command.**
 
-Coldstart is a native, zero-dependency macOS app (`Coldstart.app`) and CLI (`coldstart`) built in **100% Swift** for M1–M5 Macs (16 GB–128 GB+ unified memory). It auto-detects your Apple Silicon chip and RAM, compiles `llama.cpp` with Metal, downloads **Muse Glimmer 1.5** by default — or **any GGUF model from a Hugging Face link** — and launches **offline Claude Code** (or T3 Code / OpenCode / direct chat) with KV prefix caching preserved.
+Coldstart is a native, zero-dependency macOS app (`Coldstart.app`) and CLI (`coldstart`) built in **100% Swift** for M1-M5 Macs (16 GB-128 GB+ unified memory). It auto-detects your Apple Silicon chip and RAM, compiles `llama.cpp` with Metal, downloads **Muse Glimmer 1.5** by default (or **any GGUF model from a Hugging Face link**), and launches **offline Claude Code** (or T3 Code / OpenCode / direct chat) with KV prefix caching preserved.
 
-> **Using an AI coding agent?** Point Claude Code, Codex, Cursor, or Antigravity at this repo and say *"install Coldstart on my Mac"* — see [llms.txt](llms.txt) and [AGENTS.md](AGENTS.md) for the deterministic agent runbook.
+> **Using an AI coding agent?** Point Claude Code, Codex, Cursor, or Antigravity at this repo and say *"install Coldstart on my Mac"*. See [llms.txt](llms.txt) and [AGENTS.md](AGENTS.md) for the deterministic agent runbook.
 
 ---
 
@@ -12,7 +12,7 @@ Coldstart is a native, zero-dependency macOS app (`Coldstart.app`) and CLI (`col
 
 - **True "cloud-down" offline fallback:** Keep shipping code on Rust, Swift, Kotlin, TypeScript, and infra repos with zero internet and zero API keys.
 - **Native macOS Dock App + CLI (no Electron, no Python venvs):** Compiled `arm64` SwiftUI app (~700 KB) with clickable presets (**Fast / Balanced / Deep / Max Context**), live RAM gauge, one-click Metal wired-memory boost, pinned workspaces, and a real-time **Diagnostics** tab (Prometheus `tok/s`, RSS RAM, KV cache %, logs).
-- **Any Hugging Face GGUF model (Muse Glimmer 1.5 default):** Paste any Hugging Face file URL (`/blob/` or `/resolve/`), repo URL (`https://huggingface.co/owner/repo`), `owner/repo:Q4_K_M`, or local `.gguf` file — Coldstart auto-selects the best quant for your Mac's RAM and downloads with resume + byte verification.
+- **Any Hugging Face GGUF model (Muse Glimmer 1.5 default):** Paste any Hugging Face file URL (`/blob/` or `/resolve/`), repo URL (`https://huggingface.co/owner/repo`), `owner/repo:Q4_K_M`, or local `.gguf` file. Coldstart auto-selects the best quant for your Mac's RAM and downloads with resume + byte verification.
 - **Hardware-aware auto-setup:** Inspects your exact Mac (M1–M5 Base/Pro/Max/Ultra, RAM, P/E cores, free disk) and selects the right GGUF quant, vision (`mmproj`) toggle, context window (32K–1M), KV precision, and thread counts automatically.
 - **Fixes the 90% Claude Code local slowdown:** Automatically disables Claude Code's per-turn billing attribution header (`CLAUDE_CODE_ATTRIBUTION_HEADER=0`), pins all Opus/Sonnet/Haiku/Subagent slots to your local model, syncs `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, and configures `llama-server` with `--parallel 1 --ctx-checkpoints 32` so multi-turn coding reuses 100% of the cached system prompt.
 - **Race-free lifecycle & full telemetry:** Swift `actor`-managed server lease (`~/.coldstart/run/server.json`), PID + process-identity verification (never kills unrelated apps on `:8080`), automatic RAM cleanup on exit, and rotating JSONL telemetry (`~/.coldstart/logs/events.jsonl`).
@@ -42,7 +42,7 @@ cd coldstart
 3. Compiles native `arm64` release binaries (`coldstart` CLI + `ColdstartApp`).
 4. Generates the macOS `.icns` icon, packages and signs **`Coldstart.app`** into `/Applications` (or `~/Applications` if `/Applications` is not writable).
 5. Installs `~/.coldstart/bin/coldstart` and adds it to `~/.zshrc`.
-6. Runs **`coldstart setup`** — detects your Mac, builds `llama.cpp` HEAD with Metal, and downloads the matched Muse Glimmer 1.5 GGUF (resumable, verified against remote `Content-Length`).
+6. Runs **`coldstart setup`**, which detects your Mac, builds `llama.cpp` HEAD with Metal, and downloads the matched Muse Glimmer 1.5 GGUF (resumable, verified against remote `Content-Length`).
 
 *(Want to install the app first and download the 12–18 GiB model later from inside the GUI? Run `./install.sh --no-setup`.)*
 
@@ -131,8 +131,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for system design, [AGENTS.md](AGENTS.md)
 
 ## Disclaimer
 
-Coldstart is independent open-source software provided **"as is"** under the MIT License — use at your own risk. It compiles third-party software (`llama.cpp`), downloads third-party model weights (Meta's Muse Glimmer 1.5 / Unsloth GGUF quantizations), and optionally adjusts macOS's temporary Metal wired-memory limit (`sysctl iogpu.wired_limit_mb`, which resets on reboot). Please review [install.sh](install.sh) before running it, and respect the licenses of all upstream models and tools. Not affiliated with Meta, Anthropic, or Apple.
+Coldstart is independent open-source software provided **"as is"** under the MIT License; use at your own risk. It compiles third-party software (`llama.cpp`), downloads third-party model weights (Meta's Muse Glimmer 1.5 / Unsloth GGUF quantizations), and optionally adjusts macOS's temporary Metal wired-memory limit (`sysctl iogpu.wired_limit_mb`, which resets on reboot). Please review [install.sh](install.sh) before running it, and respect the licenses of all upstream models and tools. Not affiliated with Meta, Anthropic, or Apple.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT (see [LICENSE](LICENSE)).

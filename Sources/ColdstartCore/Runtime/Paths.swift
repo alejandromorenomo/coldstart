@@ -1,7 +1,7 @@
 import Foundation
 
 /// Single source of truth for all Coldstart runtime paths.
-/// Zero hardcoded usernames or personal directories — everything resolves dynamically
+/// Zero hardcoded usernames or personal directories; everything resolves dynamically
 /// from the active user's home directory, PATH, or explicit config overrides.
 public struct RuntimePaths: Sendable, Equatable {
     public let homeDir: URL

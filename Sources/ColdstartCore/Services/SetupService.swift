@@ -146,7 +146,7 @@ public final class SetupService: Sendable {
         let fm = FileManager.default
         let hasLlama = fm.isExecutableFile(atPath: paths.llamaServerBinary.path) && fm.isExecutableFile(atPath: paths.llamaCLIBinary.path)
         if !hasLlama {
-            output("llama.cpp not installed yet — building with Metal first...")
+            output("llama.cpp not installed yet; building with Metal first...")
             try buildLlamaCpp(cores: max(hw.totalCores, 4), output: output)
         }
 

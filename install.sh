@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# Coldstart — Plug-and-Play Installer for Apple Silicon Macs
+# Coldstart: Plug-and-Play Installer for Apple Silicon Macs
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/alejandromorenomo/coldstart/main/install.sh | bash
 #   # or locally from a cloned repo:
@@ -22,7 +22,7 @@ for arg in "$@"; do
 done
 
 echo ""
-echo "  COLDSTART — Bare-metal offline AI workstation for Apple Silicon"
+echo "  COLDSTART: Bare-metal offline AI workstation for Apple Silicon"
 echo "  ───────────────────────────────────────────────────────────────"
 echo ""
 

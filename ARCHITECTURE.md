@@ -46,10 +46,10 @@ Tests/
 ```
 
 ## Runtime State (`~/.coldstart/`)
-- `bin/coldstart` — installed native CLI executable
-- `config.json` — atomic JSON config shared by GUI and CLI
-- `runtime/llama.cpp/` — managed Metal build of `llama.cpp` HEAD (when built by `coldstart setup`)
-- `models/Muse-Glimmer-1.5-30B-GGUF/` — downloaded GGUF weights & optional `mmproj`
-- `run/server.json` — active server lease (`pid`, `port`, `configFingerprint`, `startedAt`)
-- `logs/events.jsonl` — rotating structured telemetry log (2 MB cap)
-- `logs/llama-server.log` — raw `llama-server` stdout/stderr
+- `bin/coldstart`: installed native CLI executable
+- `config.json`: atomic JSON config shared by GUI and CLI
+- `runtime/llama.cpp/`: managed Metal build of `llama.cpp` HEAD (when built by `coldstart setup`)
+- `models/Muse-Glimmer-1.5-30B-GGUF/`: downloaded GGUF weights & optional `mmproj`
+- `run/server.json`: active server lease (`pid`, `port`, `configFingerprint`, `startedAt`)
+- `logs/events.jsonl`: rotating structured telemetry log (2 MB cap)
+- `logs/llama-server.log`: raw `llama-server` stdout/stderr

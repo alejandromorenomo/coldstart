@@ -189,7 +189,7 @@ struct ColdstartCLI {
         case "doctor":
             let config = loadOrAutoConfig(store: store, paths: paths)
             let report = SystemProbe.runPreflight(paths: paths, config: config)
-            print("Coldstart Preflight Doctor — \(report.hardware.chipName) (\(String(format: "%.0f", report.hardware.totalRAMGiB)) GiB RAM)")
+            print("Coldstart Preflight Doctor (\(report.hardware.chipName), \(String(format: "%.0f", report.hardware.totalRAMGiB)) GiB RAM)")
             print(String(repeating: "─", count: 72))
             for check in report.checks {
                 let badge: String
@@ -210,7 +210,7 @@ struct ColdstartCLI {
             case .starting:
                 print("Status: starting")
             case .failed(let msg):
-                print("Status: failed — \(msg)")
+                print("Status: failed (\(msg))")
             case .running(let lease):
                 print("Status: running (PID \(lease.pid), port \(lease.port), config \(lease.configFingerprint))")
                 if let snap = await LlamaMetricsParser.fetchLive(port: lease.port, pid: lease.pid) {
@@ -441,7 +441,7 @@ struct ColdstartCLI {
 
     static func printUsage() {
         print("""
-        coldstart — Bare-metal offline AI coding workstation for Apple Silicon
+        coldstart: Bare-metal offline AI coding workstation for Apple Silicon
 
         Usage:
           coldstart setup [--quant UD-Q4_K_XL] [--vision|--no-vision] [--rebuild-llama]

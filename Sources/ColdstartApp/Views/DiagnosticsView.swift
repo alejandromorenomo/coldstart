@@ -61,22 +61,22 @@ struct DiagnosticsView: View {
                 HStack(spacing: 8) {
                     MetricTile(
                         label: "PREFILL",
-                        value: vm.liveMetrics.map { String(format: "%.1f t/s", $0.promptTokensPerSecond) } ?? "—",
+                        value: vm.liveMetrics.map { String(format: "%.1f t/s", $0.promptTokensPerSecond) } ?? "--",
                         accent: .cyan
                     )
                     MetricTile(
                         label: "DECODE",
-                        value: vm.liveMetrics.map { String(format: "%.1f t/s", $0.predictedTokensPerSecond) } ?? "—",
+                        value: vm.liveMetrics.map { String(format: "%.1f t/s", $0.predictedTokensPerSecond) } ?? "--",
                         accent: .green
                     )
                     MetricTile(
                         label: "RSS RAM",
-                        value: vm.liveMetrics?.rssGiB.map { String(format: "%.2f GiB", $0) } ?? "—",
+                        value: vm.liveMetrics?.rssGiB.map { String(format: "%.2f GiB", $0) } ?? "--",
                         accent: .white
                     )
                     MetricTile(
                         label: "KV CACHE",
-                        value: vm.liveMetrics?.kvCacheUsageRatio.map { String(format: "%.0f%%", $0 * 100) } ?? "—",
+                        value: vm.liveMetrics?.kvCacheUsageRatio.map { String(format: "%.0f%%", $0 * 100) } ?? "--",
                         accent: .orange
                     )
                 }

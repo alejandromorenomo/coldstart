@@ -1,6 +1,6 @@
 # Coldstart
 
-> Bare-metal offline AI coding workstation for Apple Silicon Macs (M1–M5, 16 GB–128 GB+). Automatically compiles `llama.cpp` with Metal, downloads Meta's Muse Glimmer 1.5 (30B) by default — or any GGUF model from a Hugging Face URL/repo — and wires it into Claude Code (with KV prefix caching preserved), Direct Chat, or a local OpenAI + Anthropic API server.
+> Bare-metal offline AI coding workstation for Apple Silicon Macs (M1-M5, 16 GB-128 GB+). Automatically compiles `llama.cpp` with Metal, downloads Meta's Muse Glimmer 1.5 (30B) by default (or any GGUF model from a Hugging Face URL/repo), and wires it into Claude Code (with KV prefix caching preserved), Direct Chat, or a local OpenAI + Anthropic API server.
 
 ## Quick Summary for Agents
 - Language: Native Swift 5.10+ (SwiftPM, SwiftUI, AppKit, zero third-party dependencies)

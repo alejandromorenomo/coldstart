@@ -1,4 +1,4 @@
-# AGENTS.md — Runbook for AI Coding Agents
+# AGENTS.md: Runbook for AI Coding Agents
 
 This file gives AI coding agents (Claude Code, Codex, Cursor, Antigravity, OpenCode, etc.) deterministic instructions for installing, verifying, troubleshooting, or contributing to **Coldstart**.
 
@@ -60,10 +60,10 @@ Always start debugging with:
 ~/.coldstart/bin/coldstart diag
 ```
 Key runtime files under `~/.coldstart/`:
-- `~/.coldstart/config.json` — Active settings (`quant`, `enableVision`, `effort`, `contextSize`, `kvType`, `mode`, `port`, `projectDir`, `pinnedWorkspaces`).
-- `~/.coldstart/run/server.json` — Active server lease (`pid`, `port`, `configFingerprint`, `startedAt`).
-- `~/.coldstart/logs/events.jsonl` — Structured JSONL telemetry (`server_starting`, `server_ready`, `server_failed`, `port_conflict`, `session_started`, `server_stopped`).
-- `~/.coldstart/logs/llama-server.log` — Raw `llama-server` output.
+- `~/.coldstart/config.json`: Active settings (`quant`, `enableVision`, `effort`, `contextSize`, `kvType`, `mode`, `port`, `projectDir`, `pinnedWorkspaces`).
+- `~/.coldstart/run/server.json`: Active server lease (`pid`, `port`, `configFingerprint`, `startedAt`).
+- `~/.coldstart/logs/events.jsonl`: Structured JSONL telemetry (`server_starting`, `server_ready`, `server_failed`, `port_conflict`, `session_started`, `server_stopped`).
+- `~/.coldstart/logs/llama-server.log`: Raw `llama-server` output.
 
 Common failure modes:
 1. **`port_conflict` on port 8080:** Coldstart refuses to kill non-`llama-server` processes. Either stop the other process or change `"port"` in `~/.coldstart/config.json`.

@@ -62,7 +62,7 @@ public enum SystemProbe {
                 id: "model",
                 name: "Model Weights",
                 severity: .fail,
-                detail: "Not downloaded yet (\(activeModel.filename)) — \(hint)"
+                detail: "Not downloaded yet (\(activeModel.filename)); \(hint)"
             ))
         }
 
@@ -83,7 +83,7 @@ public enum SystemProbe {
                     id: "mmproj",
                     name: "Vision Projector",
                     severity: .fail,
-                    detail: "Vision enabled but \(mmprojURL.lastPathComponent) missing — run `coldstart setup`"
+                    detail: "Vision enabled but \(mmprojURL.lastPathComponent) missing; run `coldstart setup`"
                 ))
             }
         }
@@ -101,7 +101,7 @@ public enum SystemProbe {
                 id: "llama-server",
                 name: "llama-server",
                 severity: .fail,
-                detail: "Not built yet — run `coldstart setup`"
+                detail: "Not built yet; run `coldstart setup`"
             ))
         }
 
@@ -146,7 +146,7 @@ public enum SystemProbe {
                 id: "memory",
                 name: "Memory Headroom",
                 severity: .warn,
-                detail: String(format: "Est %.1f GiB on %.0f GiB RAM — tight, close heavy apps", est.totalGiB, hw.totalRAMGiB)
+                detail: String(format: "Est %.1f GiB on %.0f GiB RAM (tight, close heavy apps)", est.totalGiB, hw.totalRAMGiB)
             ))
         } else {
             let metalStr = hw.metalWiredLimitMB >= 20480 ? "Metal boosted" : "Metal default"
