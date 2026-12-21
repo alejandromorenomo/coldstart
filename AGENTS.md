@@ -32,12 +32,17 @@ From the repository root:
 ```
 Review the output with the user (it reports chip, RAM, free disk space, recommended Muse Glimmer 1.5 quant size, and estimated decode tok/s). Note that model downloads are **11.6–18.2 GiB**.
 
-### Step 4: Provision `llama.cpp` + Muse Glimmer 1.5 Weights
+### Step 4: Provision `llama.cpp` + Model Weights
+For the default model (**Muse Glimmer 1.5**, auto-tuned to the Mac's RAM):
 ```bash
 ~/.coldstart/bin/coldstart setup
 ```
+Or to install **any Hugging Face GGUF model** instead (accepts `/blob/` URLs, `/resolve/` URLs, repo URLs, `owner/repo:quant`, or local `.gguf` paths):
+```bash
+~/.coldstart/bin/coldstart add "<huggingface-url-or-owner/repo>"
+```
 - Idempotent: reuses existing `llama-server`/`llama-cli` binaries and resumes/verifies existing GGUF downloads (checks both `~/.coldstart/models/` and `~/models/`).
-- Optional overrides: `--quant UD-Q3_K_XL`, `--vision`, `--no-vision`, `--rebuild-llama`.
+- Switch models anytime via `coldstart models` and `coldstart use <model-id>`.
 
 ### Step 5: Verify Ready State
 ```bash

@@ -1,8 +1,8 @@
 # Coldstart
 
-**Run Meta's Muse Glimmer 1.5 (30B) completely offline on Apple Silicon — wired into Claude Code, Direct Chat, or a local API server in one command.**
+**Run any Hugging Face GGUF model (defaulting to Meta's Muse Glimmer 1.5 30B) completely offline on Apple Silicon — wired into Claude Code, Direct Chat, or a local API server in one command.**
 
-Coldstart is a native, zero-dependency macOS app (`Coldstart.app`) and CLI (`coldstart`) built in **100% Swift** for M1–M5 Macs (16 GB–128 GB+ unified memory). It auto-detects your Apple Silicon chip and RAM, compiles `llama.cpp` with Metal, downloads the optimal quantization of **Muse Glimmer 1.5**, and launches **offline Claude Code** (or T3 Code / OpenCode / direct chat) with KV prefix caching preserved.
+Coldstart is a native, zero-dependency macOS app (`Coldstart.app`) and CLI (`coldstart`) built in **100% Swift** for M1–M5 Macs (16 GB–128 GB+ unified memory). It auto-detects your Apple Silicon chip and RAM, compiles `llama.cpp` with Metal, downloads **Muse Glimmer 1.5** by default — or **any GGUF model from a Hugging Face link** — and launches **offline Claude Code** (or T3 Code / OpenCode / direct chat) with KV prefix caching preserved.
 
 > **Using an AI coding agent?** Point Claude Code, Codex, Cursor, or Antigravity at this repo and say *"install Coldstart on my Mac"* — see [llms.txt](llms.txt) and [AGENTS.md](AGENTS.md) for the deterministic agent runbook.
 
@@ -12,6 +12,7 @@ Coldstart is a native, zero-dependency macOS app (`Coldstart.app`) and CLI (`col
 
 - **True "cloud-down" offline fallback:** Keep shipping code on Rust, Swift, Kotlin, TypeScript, and infra repos with zero internet and zero API keys.
 - **Native macOS Dock App + CLI (no Electron, no Python venvs):** Compiled `arm64` SwiftUI app (~700 KB) with clickable presets (**Fast / Balanced / Deep / Max Context**), live RAM gauge, one-click Metal wired-memory boost, pinned workspaces, and a real-time **Diagnostics** tab (Prometheus `tok/s`, RSS RAM, KV cache %, logs).
+- **Any Hugging Face GGUF model (Muse Glimmer 1.5 default):** Paste any Hugging Face file URL (`/blob/` or `/resolve/`), repo URL (`https://huggingface.co/owner/repo`), `owner/repo:Q4_K_M`, or local `.gguf` file — Coldstart auto-selects the best quant for your Mac's RAM and downloads with resume + byte verification.
 - **Hardware-aware auto-setup:** Inspects your exact Mac (M1–M5 Base/Pro/Max/Ultra, RAM, P/E cores, free disk) and selects the right GGUF quant, vision (`mmproj`) toggle, context window (32K–1M), KV precision, and thread counts automatically.
 - **Fixes the 90% Claude Code local slowdown:** Automatically disables Claude Code's per-turn billing attribution header (`CLAUDE_CODE_ATTRIBUTION_HEADER=0`), pins all Opus/Sonnet/Haiku/Subagent slots to your local model, syncs `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, and configures `llama-server` with `--parallel 1 --ctx-checkpoints 32` so multi-turn coding reuses 100% of the cached system prompt.
 - **Race-free lifecycle & full telemetry:** Swift `actor`-managed server lease (`~/.coldstart/run/server.json`), PID + process-identity verification (never kills unrelated apps on `:8080`), automatic RAM cleanup on exit, and rotating JSONL telemetry (`~/.coldstart/logs/events.jsonl`).
@@ -70,15 +71,35 @@ Coldstart reads `machdep.cpu.brand_string`, `hw.memsize`, `hw.perflevel0/1.physi
 
 ### macOS Dock App (`Coldstart.app`)
 Open **Coldstart** from `/Applications` or `~/Applications` (drag to your Dock for 1-click access):
-- **Launcher tab:** Click a preset (**Fast**, **Balanced**, **Deep**, **Max Context**), fine-tune **Effort / Context / KV Cache**, pin your project folders (`+ Pin Folder…`), choose **Claude Code / Direct Chat / API Server**, and hit **Launch in Terminal** (or `Return`).
+- **Launcher tab:** Switch between installed models or click **`+ Hugging Face…`** / **`Local .gguf…`** to add any model from a Hugging Face link; pick a preset (**Fast**, **Balanced**, **Deep**, **Max Context**), fine-tune **Effort / Context / KV Cache**, pin project folders (`+ Pin Folder…`), choose **Claude Code / Direct Chat / API Server**, and hit **Launch in Terminal** (or `Return`).
 - **Diagnostics tab:** Live prefill & decode `tok/s`, process RSS RAM, KV cache %, 7-point preflight health checks, live event/server log stream, one-click **Copy Report**, and **Stop Server**.
+
+### Bring Any Model from Hugging Face
+```bash
+# Paste a Hugging Face repo URL (Coldstart picks the best quant for your Mac's RAM)
+coldstart add https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF
+
+# Or paste a direct GGUF file link (/blob/ or /resolve/), or owner/repo:quant shorthand
+coldstart add bartowski/DeepSeek-R1-Distill-Qwen-32B-GGUF:Q4_K_M
+
+# Or register a local .gguf file already on disk
+coldstart add ~/Downloads/my-model-Q4_K_M.gguf
+
+# Switch between Muse Glimmer 1.5 and any installed model
+coldstart models
+coldstart use muse-glimmer-1.5
+```
 
 ### CLI Reference
 ```bash
 coldstart hardware                 # Show detected Apple Silicon specs & recommended setup
-coldstart setup                    # Compile llama.cpp w/ Metal + download matched Muse Glimmer 1.5
+coldstart setup                    # Compile llama.cpp w/ Metal + download default Muse Glimmer 1.5
+coldstart add <hf-url|repo|file>   # Download & activate any Hugging Face GGUF or local model
+coldstart models                   # List installed/configured models
+coldstart use <model-id>           # Switch active model
+coldstart remove <id> [--delete-file]
 coldstart doctor                   # 7-point preflight check (exit 0 = ready)
-coldstart run                      # Launch saved workspace & preset in Terminal
+coldstart run                      # Launch saved workspace, model & preset in Terminal
 coldstart fast ~/path/to/repo      # Quick low-effort 64K session (--no-reasoning-preserve)
 coldstart deep ~/path/to/repo      # High-effort 128K reasoning session
 coldstart max  ~/path/to/repo      # 256K context with compact q4_0 KV cache

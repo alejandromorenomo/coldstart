@@ -64,6 +64,86 @@ struct ColdstartCLI {
                 print("\u{001B}[33m[WARN]\u{001B}[0m \(w)")
             }
 
+        case "add":
+            guard !args.isEmpty else {
+                fputs("Usage: coldstart add <huggingface-url | owner/repo[:quant] | /path/to/model.gguf> [--quant Q4_K_M] [--vision|--no-vision]\n", stderr)
+                exit(1)
+            }
+            let source = args.removeFirst()
+            var quantOverride: String? = nil
+            var visionOverride: Bool? = nil
+            var i = 0
+            while i < args.count {
+                switch args[i] {
+                case "--quant":
+                    i += 1
+                    if i < args.count { quantOverride = args[i] }
+                case "--vision":
+                    visionOverride = true
+                case "--no-vision":
+                    visionOverride = false
+                default:
+                    break
+                }
+                i += 1
+            }
+            let setup = SetupService(paths: paths, store: store, logger: logger)
+            do {
+                _ = try await setup.addModel(source: source, quantOverride: quantOverride, enableVision: visionOverride, output: { print($0) })
+            } catch {
+                fputs("\u{001B}[31mFailed to add model:\u{001B}[0m \(error.localizedDescription)\n", stderr)
+                exit(1)
+            }
+
+        case "models":
+            let config = loadOrAutoConfig(store: store, paths: paths)
+            print("Installed / Configured Models")
+            print(String(repeating: "─", count: 72))
+            for m in config.models {
+                let marker = (m.id == config.activeModel.id) ? "\u{001B}[32m●\u{001B}[0m" : " "
+                var probeCfg = config
+                _ = probeCfg.selectModel(id: m.id)
+                let fileURL = paths.resolveActiveModelFile(for: probeCfg)
+                let exists = FileManager.default.fileExists(atPath: fileURL.path)
+                let sizeGiB = Double(m.approxBytes) / (1024 * 1024 * 1024)
+                let status = exists ? String(format: "%.2f GiB", sizeGiB) : "not downloaded"
+                print(" \(marker) \(m.displayName)  [\(m.id)]  (\(status))")
+            }
+
+        case "use":
+            guard let target = args.first else {
+                fputs("Usage: coldstart use <model-id>\n", stderr)
+                exit(1)
+            }
+            var config = loadOrAutoConfig(store: store, paths: paths)
+            guard config.selectModel(id: target) else {
+                fputs("Model '\(target)' not found. Run `coldstart models` to list available models.\n", stderr)
+                exit(1)
+            }
+            try? store.save(config)
+            print("Active model set to: \(config.activeModel.displayName) (\(config.effectiveAlias))")
+
+        case "remove":
+            guard let target = args.first else {
+                fputs("Usage: coldstart remove <model-id> [--delete-file]\n", stderr)
+                exit(1)
+            }
+            let deleteFile = args.contains("--delete-file")
+            var config = loadOrAutoConfig(store: store, paths: paths)
+            var tmpCfg = config
+            let fileToDelete: URL? = tmpCfg.selectModel(id: target) ? paths.resolveActiveModelFile(for: tmpCfg) : nil
+            guard let removed = config.removeModel(id: target) else {
+                fputs("Model '\(target)' not found.\n", stderr)
+                exit(1)
+            }
+            try? store.save(config)
+            if deleteFile, let url = fileToDelete, FileManager.default.fileExists(atPath: url.path) {
+                try? FileManager.default.removeItem(at: url)
+                print("Removed '\(removed.displayName)' and deleted \(url.path).")
+            } else {
+                print("Removed '\(removed.displayName)' from registry. Active model: \(config.activeModel.displayName)")
+            }
+
         case "setup":
             var quantOverride: ModelQuant? = nil
             var visionOverride: Bool? = nil
@@ -254,7 +334,7 @@ struct ColdstartCLI {
 
         let est = MemoryEstimator.estimate(for: config)
         let presetLabel = config.matchingPreset?.title ?? "Custom"
-        print("\u{001B}[1mCOLDSTART\u{001B}[0m \u{001B}[31m●\u{001B}[0m Muse Glimmer 1.5 (\(config.quant.rawValue) · \(preflight.hardware.chipName) · Offline)")
+        print("\u{001B}[1mCOLDSTART\u{001B}[0m \u{001B}[31m●\u{001B}[0m \(config.activeModel.displayName) · \(preflight.hardware.chipName) · Offline")
         print("\u{001B}[2mPreset: \(presetLabel) | Effort: \(config.effort.rawValue) | Context: \(config.contextSize.label) | KV: \(config.kvType.rawValue) | Est RAM: \(String(format: "%.1f", est.totalGiB)) GiB\u{001B}[0m")
         print("")
 
@@ -276,7 +356,8 @@ struct ColdstartCLI {
                 timeoutSeconds: 90,
                 onProgress: { elapsed in
                     let ch = spinner[elapsed % spinner.count]
-                    print("\r\u{001B}[36m\(ch)\u{001B}[0m Loading \(String(format: "%.1f", config.quant.approxGiB)) GiB into unified memory... (\(elapsed)s)", terminator: "")
+                    let modelGiB = max(Double(config.activeModel.approxBytes) / (1024 * 1024 * 1024), 1.0)
+                    print("\r\u{001B}[36m\(ch)\u{001B}[0m Loading \(String(format: "%.1f", modelGiB)) GiB into unified memory... (\(elapsed)s)", terminator: "")
                     fflush(stdout)
                 }
             )
@@ -293,7 +374,7 @@ struct ColdstartCLI {
             print("  OpenAI API:     http://127.0.0.1:\(config.port)/v1")
             print("  Anthropic API:  http://127.0.0.1:\(config.port)")
             print("  Metrics:        http://127.0.0.1:\(config.port)/metrics")
-            print("  Model ID:       \(config.modelAlias)\n")
+            print("  Model ID:       \(config.effectiveAlias)\n")
             print("\u{001B}[2mStreaming llama-server.log (Ctrl+C to stop server cleanly)...\u{001B}[0m\n")
             let tailSpec = ProcessSpec(
                 executable: URL(fileURLWithPath: "/usr/bin/tail"),
@@ -364,6 +445,10 @@ struct ColdstartCLI {
 
         Usage:
           coldstart setup [--quant UD-Q4_K_XL] [--vision|--no-vision] [--rebuild-llama]
+          coldstart add <hf-url | owner/repo[:quant] | /path/to/model.gguf> [--quant Q4_K_M] [--vision]
+          coldstart models      List installed/configured models
+          coldstart use <id>    Switch active model
+          coldstart remove <id> [--delete-file]
           coldstart hardware    Show detected Apple Silicon specs & recommended setup
           coldstart run [--profile fast|balanced|deep|max] [--mode claude|cli|server] [--dir PATH] [--restart] [--keep-alive]
           coldstart fast|balanced|deep|max [PATH]

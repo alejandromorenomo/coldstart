@@ -42,11 +42,12 @@ public enum SystemProbe {
         var checks: [PreflightCheck] = []
 
         // 1. Model file check
-        let modelURL = paths.resolveModelFile(filename: config.quant.filename, explicitOverride: config.customModelPath)
+        let activeModel = config.activeModel
+        let modelURL = paths.resolveActiveModelFile(for: config)
         var actualModelBytes: UInt64? = nil
         if let attrs = try? fm.attributesOfItem(atPath: modelURL.path),
            let size = attrs[.size] as? UInt64,
-           size > 100_000_000 {
+           size > 50_000_000 {
             actualModelBytes = size
             let gib = Double(size) / (1024 * 1024 * 1024)
             checks.append(PreflightCheck(
@@ -56,20 +57,20 @@ public enum SystemProbe {
                 detail: String(format: "%@ (%.2f GiB)", modelURL.lastPathComponent, gib)
             ))
         } else {
+            let hint = activeModel.isMuseGlimmer ? "run `coldstart setup`" : "run `coldstart add <hf-url>`"
             checks.append(PreflightCheck(
                 id: "model",
                 name: "Model Weights",
                 severity: .fail,
-                detail: "Not downloaded yet (\(config.quant.filename)) — run `coldstart setup`"
+                detail: "Not downloaded yet (\(activeModel.filename)) — \(hint)"
             ))
         }
 
-        // 2. Vision projector check (if enabled)
-        if config.enableVision {
-            let mmprojURL = paths.resolveModelFile(filename: ModelCatalog.visionProjectorFilename)
+        // 2. Vision projector check (if enabled and configured)
+        if let mmprojURL = paths.resolveVisionProjectorFile(for: config) {
             if let attrs = try? fm.attributesOfItem(atPath: mmprojURL.path),
                let size = attrs[.size] as? UInt64,
-               size > 100_000_000 {
+               size > 50_000_000 {
                 let gib = Double(size) / (1024 * 1024 * 1024)
                 checks.append(PreflightCheck(
                     id: "mmproj",
@@ -82,7 +83,7 @@ public enum SystemProbe {
                     id: "mmproj",
                     name: "Vision Projector",
                     severity: .fail,
-                    detail: "Vision enabled but \(ModelCatalog.visionProjectorFilename) missing — run `coldstart setup`"
+                    detail: "Vision enabled but \(mmprojURL.lastPathComponent) missing — run `coldstart setup`"
                 ))
             }
         }

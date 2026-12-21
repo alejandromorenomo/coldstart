@@ -111,7 +111,7 @@ public final class SetupService: Sendable {
             }
         }
 
-        // Step 3: Save hardware-tuned config (preserving user's existing pinned workspaces if present)
+        // Step 3: Save hardware-tuned config (preserving user's existing pinned workspaces & custom models)
         var config = store.load(fallback: { HardwareAdvisor.defaultConfig(for: hw, homeDir: paths.homeDir.path) })
         config.quant = quant
         config.enableVision = enableVision
@@ -122,11 +122,155 @@ public final class SetupService: Sendable {
         config.ubatchSize = rec.ubatchSize
         config.cpuThreads = rec.cpuThreads
         config.batchThreads = rec.batchThreads
+        let museEntry = ModelEntry.defaultMuse(quant: quant)
+        config.upsertModel(museEntry, setActive: true)
         try store.save(config)
 
         await logger.log(event: "setup_completed", message: "Coldstart setup complete", metadata: ["fp": config.serverFingerprint])
         output("\n[OK] Setup complete! Saved hardware-tuned config to \(paths.configFile.path)")
         return config
+    }
+
+    /// Adds ANY model from a Hugging Face URL (`blob` / `resolve` / repo page), `owner/repo[:quant]`, or local `.gguf` file.
+    /// Automatically builds `llama.cpp` first if not installed yet, picks the best quant for your Mac's RAM when given a repo URL,
+    /// downloads with resume + byte verification, registers it in `config.models`, and sets it active.
+    public func addModel(
+        source rawSource: String,
+        quantOverride: String? = nil,
+        enableVision: Bool? = nil,
+        output: @Sendable (String) -> Void
+    ) async throws -> ModelEntry {
+        try paths.ensureDirectories()
+
+        let hw = HardwareProfile.detect(diskCheckURL: paths.stateDir)
+        let fm = FileManager.default
+        let hasLlama = fm.isExecutableFile(atPath: paths.llamaServerBinary.path) && fm.isExecutableFile(atPath: paths.llamaCLIBinary.path)
+        if !hasLlama {
+            output("llama.cpp not installed yet — building with Metal first...")
+            try buildLlamaCpp(cores: max(hw.totalCores, 4), output: output)
+        }
+
+        let spec = try ModelCatalog.parseSource(rawSource)
+        let entry: ModelEntry
+
+        switch spec {
+        case .localFile(let fileURL):
+            guard fm.fileExists(atPath: fileURL.path) else {
+                throw SetupError.commandFailed(step: "Model file not found at \(fileURL.path)", status: 1)
+            }
+            let size = ((try? fm.attributesOfItem(atPath: fileURL.path))?[.size] as? UInt64) ?? 0
+            let names = ModelCatalog.deriveNames(from: fileURL.lastPathComponent, repoID: nil)
+            entry = ModelEntry(
+                id: names.id,
+                displayName: names.displayName,
+                alias: names.alias,
+                filename: fileURL.lastPathComponent,
+                repoID: nil,
+                downloadURL: nil,
+                localPath: fileURL.path,
+                mmprojPath: nil,
+                approxBytes: size,
+                isMuseGlimmer: fileURL.lastPathComponent.lowercased().contains("muse-glimmer")
+            )
+            output("[OK] Registered local GGUF: \(entry.displayName)")
+
+        case let .directGGUF(repoID, filename, downloadURL):
+            let dest = paths.customModelDestination(repoID: repoID, filename: filename)
+            output("Source: \(downloadURL.absoluteString)")
+            try await ensureDownloaded(
+                url: downloadURL,
+                destination: dest,
+                approxBytes: 0,
+                freeDiskGiB: hw.freeDiskGiB,
+                output: output
+            )
+            let size = ((try? fm.attributesOfItem(atPath: dest.path))?[.size] as? UInt64) ?? 0
+            let names = ModelCatalog.deriveNames(from: filename, repoID: repoID)
+            entry = ModelEntry(
+                id: names.id,
+                displayName: names.displayName,
+                alias: names.alias,
+                filename: filename,
+                repoID: repoID,
+                downloadURL: downloadURL.absoluteString,
+                localPath: dest.path,
+                mmprojPath: nil,
+                approxBytes: size,
+                isMuseGlimmer: filename.lowercased().contains("muse-glimmer")
+            )
+
+        case let .huggingFaceRepo(repoID, quantHint):
+            let effectiveHint = quantOverride ?? quantHint
+            output("Querying Hugging Face repo \(repoID) (tuning for \(String(format: "%.0f", hw.totalRAMGiB)) GiB RAM)...")
+            let files = try await ModelCatalog.fetchRepoGGUFFiles(repoID: repoID)
+            let selected = try ModelCatalog.selectBestGGUF(
+                from: files,
+                repoID: repoID,
+                ramGiB: hw.totalRAMGiB,
+                quantHint: effectiveHint
+            )
+
+            let modelURL = URL(string: "https://huggingface.co/\(repoID)/resolve/main/\(selected.model.path)")!
+            let dest = paths.customModelDestination(repoID: repoID, filename: selected.model.filename)
+            let gib = Double(selected.model.size) / (1024 * 1024 * 1024)
+            output("Selected: \(selected.model.filename) (\(String(format: "%.2f", gib)) GiB)")
+
+            try await ensureDownloaded(
+                url: modelURL,
+                destination: dest,
+                approxBytes: selected.model.size,
+                freeDiskGiB: hw.freeDiskGiB,
+                output: output
+            )
+
+            var mmprojLocalPath: String? = nil
+            let wantVision = enableVision ?? (hw.totalRAMGiB >= 30.0)
+            if wantVision, let mm = selected.mmproj {
+                let mmURL = URL(string: "https://huggingface.co/\(repoID)/resolve/main/\(mm.path)")!
+                let mmDest = paths.customModelDestination(repoID: repoID, filename: mm.filename)
+                output("Companion vision projector found: \(mm.filename)")
+                try await ensureDownloaded(
+                    url: mmURL,
+                    destination: mmDest,
+                    approxBytes: mm.size,
+                    freeDiskGiB: SystemProbe.freeDiskSpaceGiB(at: paths.stateDir),
+                    output: output
+                )
+                mmprojLocalPath = mmDest.path
+            }
+
+            let actualSize = ((try? fm.attributesOfItem(atPath: dest.path))?[.size] as? UInt64) ?? selected.model.size
+            let names = ModelCatalog.deriveNames(from: selected.model.filename, repoID: repoID)
+            entry = ModelEntry(
+                id: names.id,
+                displayName: names.displayName,
+                alias: names.alias,
+                filename: selected.model.filename,
+                repoID: repoID,
+                downloadURL: modelURL.absoluteString,
+                localPath: dest.path,
+                mmprojPath: mmprojLocalPath,
+                approxBytes: actualSize,
+                isMuseGlimmer: selected.model.filename.lowercased().contains("muse-glimmer")
+            )
+        }
+
+        var config = store.load(fallback: { HardwareAdvisor.defaultConfig(for: hw, homeDir: paths.homeDir.path) })
+        config.upsertModel(entry, setActive: true)
+        if entry.mmprojPath != nil {
+            config.enableVision = true
+        } else if !entry.isMuseGlimmer {
+            config.enableVision = false
+        }
+        try store.save(config)
+
+        await logger.log(
+            event: "model_added",
+            message: "Added and activated model \(entry.displayName)",
+            metadata: ["id": entry.id, "repo": entry.repoID ?? "local", "bytes": "\(entry.approxBytes)"]
+        )
+        output("\n[OK] Active model switched to: \(entry.displayName) (\(entry.alias))")
+        return entry
     }
 
     private func buildLlamaCpp(cores: Int, output: @Sendable (String) -> Void) throws {

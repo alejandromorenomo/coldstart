@@ -21,15 +21,14 @@ public struct ProcessSpec: Equatable, Sendable {
 
 public enum ServerCommandBuilder {
     public static func buildServerSpec(config: AppConfig, paths: RuntimePaths) -> ProcessSpec {
-        let modelURL = paths.resolveModelFile(filename: config.quant.filename, explicitOverride: config.customModelPath)
+        let modelURL = paths.resolveActiveModelFile(for: config)
 
         var args: [String] = [
             "--model", modelURL.path,
-            "--alias", config.modelAlias
+            "--alias", config.effectiveAlias
         ]
 
-        if config.enableVision {
-            let mmprojURL = paths.resolveModelFile(filename: ModelCatalog.visionProjectorFilename)
+        if let mmprojURL = paths.resolveVisionProjectorFile(for: config) {
             args.append(contentsOf: ["--mmproj", mmprojURL.path])
         } else {
             args.append("--no-mmproj")
@@ -71,14 +70,13 @@ public enum ServerCommandBuilder {
     }
 
     public static func buildDirectCLISpec(config: AppConfig, paths: RuntimePaths) -> ProcessSpec {
-        let modelURL = paths.resolveModelFile(filename: config.quant.filename, explicitOverride: config.customModelPath)
+        let modelURL = paths.resolveActiveModelFile(for: config)
 
         var args: [String] = [
             "--model", modelURL.path
         ]
 
-        if config.enableVision {
-            let mmprojURL = paths.resolveModelFile(filename: ModelCatalog.visionProjectorFilename)
+        if let mmprojURL = paths.resolveVisionProjectorFile(for: config) {
             args.append(contentsOf: ["--mmproj", mmprojURL.path])
         } else {
             args.append("--no-mmproj")

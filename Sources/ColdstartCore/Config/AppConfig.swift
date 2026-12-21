@@ -3,12 +3,14 @@ import CryptoKit
 import Darwin
 
 public struct AppConfig: Codable, Equatable, Sendable {
-    public static let schemaVersion = 2
+    public static let schemaVersion = 3
 
     public var version: Int
     public var quant: ModelQuant
     public var enableVision: Bool
     public var customModelPath: String?
+    public var activeModelID: String
+    public var models: [ModelEntry]
     public var effort: ReasoningEffort
     public var contextSize: ContextSize
     public var kvType: KVType
@@ -28,6 +30,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
         quant: ModelQuant = .udQ4KXL,
         enableVision: Bool = false,
         customModelPath: String? = nil,
+        activeModelID: String = ModelCatalog.defaultModelID,
+        models: [ModelEntry]? = nil,
         effort: ReasoningEffort = .medium,
         contextSize: ContextSize = .k128,
         kvType: KVType = .q8_0,
@@ -46,6 +50,9 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.quant = quant
         self.enableVision = enableVision
         self.customModelPath = customModelPath
+        self.activeModelID = activeModelID
+        let initialModels = models ?? [ModelEntry.defaultMuse(quant: quant)]
+        self.models = initialModels.isEmpty ? [ModelEntry.defaultMuse(quant: quant)] : initialModels
         self.effort = effort
         self.contextSize = contextSize
         self.kvType = kvType
@@ -59,6 +66,80 @@ public struct AppConfig: Codable, Equatable, Sendable {
         self.modelAlias = modelAlias
         self.cpuThreads = cpuThreads
         self.batchThreads = batchThreads
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.version = try c.decodeIfPresent(Int.self, forKey: .version) ?? AppConfig.schemaVersion
+        self.quant = try c.decodeIfPresent(ModelQuant.self, forKey: .quant) ?? .udQ4KXL
+        self.enableVision = try c.decodeIfPresent(Bool.self, forKey: .enableVision) ?? false
+        self.customModelPath = try c.decodeIfPresent(String.self, forKey: .customModelPath)
+        self.activeModelID = try c.decodeIfPresent(String.self, forKey: .activeModelID) ?? ModelCatalog.defaultModelID
+        let decodedModels = try c.decodeIfPresent([ModelEntry].self, forKey: .models)
+        self.models = (decodedModels?.isEmpty == false ? decodedModels! : [ModelEntry.defaultMuse(quant: self.quant)])
+        self.effort = try c.decodeIfPresent(ReasoningEffort.self, forKey: .effort) ?? .medium
+        self.contextSize = try c.decodeIfPresent(ContextSize.self, forKey: .contextSize) ?? .k128
+        self.kvType = try c.decodeIfPresent(KVType.self, forKey: .kvType) ?? .q8_0
+        self.batchSize = try c.decodeIfPresent(Int.self, forKey: .batchSize) ?? 2048
+        self.ubatchSize = try c.decodeIfPresent(Int.self, forKey: .ubatchSize) ?? 512
+        self.preserveReasoning = try c.decodeIfPresent(Bool.self, forKey: .preserveReasoning) ?? true
+        self.projectDir = try c.decodeIfPresent(String.self, forKey: .projectDir) ?? NSHomeDirectory()
+        let pins = try c.decodeIfPresent([String].self, forKey: .pinnedWorkspaces) ?? [self.projectDir]
+        self.pinnedWorkspaces = pins.isEmpty ? [self.projectDir] : pins
+        self.mode = try c.decodeIfPresent(LaunchMode.self, forKey: .mode) ?? .claude
+        self.port = try c.decodeIfPresent(Int.self, forKey: .port) ?? 8080
+        self.modelAlias = try c.decodeIfPresent(String.self, forKey: .modelAlias) ?? ModelCatalog.defaultAlias
+        self.cpuThreads = try c.decodeIfPresent(Int.self, forKey: .cpuThreads) ?? 4
+        self.batchThreads = try c.decodeIfPresent(Int.self, forKey: .batchThreads) ?? 8
+    }
+
+    public var activeModel: ModelEntry {
+        if let found = models.first(where: { $0.id == activeModelID }) {
+            return found
+        }
+        return models.first ?? ModelEntry.defaultMuse(quant: quant)
+    }
+
+    public var effectiveAlias: String {
+        activeModel.alias.isEmpty ? modelAlias : activeModel.alias
+    }
+
+    public mutating func upsertModel(_ entry: ModelEntry, setActive: Bool = true) {
+        if let idx = models.firstIndex(where: { $0.id == entry.id }) {
+            models[idx] = entry
+        } else {
+            models.append(entry)
+        }
+        if setActive {
+            activeModelID = entry.id
+            modelAlias = entry.alias
+            customModelPath = entry.localPath
+        }
+    }
+
+    public mutating func selectModel(id: String) -> Bool {
+        guard let found = models.first(where: { $0.id == id || $0.alias.lowercased() == id.lowercased() }) else {
+            return false
+        }
+        activeModelID = found.id
+        modelAlias = found.alias
+        customModelPath = found.localPath
+        return true
+    }
+
+    public mutating func removeModel(id: String) -> ModelEntry? {
+        guard let idx = models.firstIndex(where: { $0.id == id }) else { return nil }
+        let removed = models.remove(at: idx)
+        if models.isEmpty {
+            models = [ModelEntry.defaultMuse(quant: quant)]
+        }
+        if activeModelID == removed.id {
+            let next = models[0]
+            activeModelID = next.id
+            modelAlias = next.alias
+            customModelPath = next.localPath
+        }
+        return removed
     }
 
     public var matchingPreset: Preset? {
@@ -98,7 +179,12 @@ public struct AppConfig: Codable, Equatable, Sendable {
 
     /// Stable hash of all parameters that affect the running llama-server process.
     public var serverFingerprint: String {
+        let active = activeModel
         let canonical = [
+            active.id,
+            active.filename,
+            active.localPath ?? "",
+            active.mmprojPath ?? "",
             quant.rawValue,
             String(enableVision),
             customModelPath ?? "",
@@ -109,7 +195,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
             String(ubatchSize),
             String(preserveReasoning),
             String(port),
-            modelAlias,
+            effectiveAlias,
             String(cpuThreads),
             String(batchThreads)
         ].joined(separator: "|")

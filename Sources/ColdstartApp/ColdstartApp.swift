@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fitting = hosting.fittingSize
 
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 580, height: max(fitting.height, 660)),
+            contentRect: NSRect(x: 0, y: 0, width: 580, height: max(fitting.height, 740)),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false

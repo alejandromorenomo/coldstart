@@ -96,7 +96,7 @@ public actor ProcessController {
         guard fm.isExecutableFile(atPath: paths.llamaServerBinary.path) else {
             throw ProcessControllerError.binaryNotExecutable(paths.llamaServerBinary.path)
         }
-        let modelURL = paths.resolveModelFile(filename: config.quant.filename, explicitOverride: config.customModelPath)
+        let modelURL = paths.resolveActiveModelFile(for: config)
         guard fm.fileExists(atPath: modelURL.path) else {
             throw ProcessControllerError.modelNotFound(modelURL.path)
         }

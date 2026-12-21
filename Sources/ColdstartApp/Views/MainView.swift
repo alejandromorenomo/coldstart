@@ -16,9 +16,11 @@ struct MainView: View {
                     Text("Coldstart")
                         .font(.system(size: 19, weight: .bold))
                         .foregroundColor(.white)
-                    Text("Muse Glimmer 1.5 (\(vm.config.quant.rawValue)) · \(vm.systemSnapshot.hardware.chipName) · \(String(format: "%.0f", vm.systemSnapshot.hardware.totalRAMGiB)) GiB")
+                    Text("\(vm.config.activeModel.displayName) · \(vm.systemSnapshot.hardware.chipName) · \(String(format: "%.0f", vm.systemSnapshot.hardware.totalRAMGiB)) GiB")
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundColor(.white.opacity(0.5))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
                 Spacer()
 
@@ -88,6 +90,56 @@ struct MainView: View {
                 .padding(11)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.orange.opacity(0.16)))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.orange.opacity(0.55), lineWidth: 1))
+            }
+
+            // Model Picker + Add Any Hugging Face Model
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("MODEL (DEFAULT: MUSE GLIMMER 1.5)")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.45))
+                        .tracking(0.8)
+                    Spacer()
+                    Button(vm.showingAddModel ? "Close" : "+ Hugging Face…") {
+                        vm.showingAddModel.toggle()
+                    }
+                    .controlSize(.small)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Picker("", selection: Binding(
+                            get: { vm.config.activeModel.id },
+                            set: { vm.selectModel(id: $0) }
+                        )) {
+                            ForEach(vm.config.models) { model in
+                                Text(model.displayName).tag(model.id)
+                            }
+                        }
+                        .labelsHidden()
+
+                        Button("Local .gguf…") { vm.chooseLocalGGUF() }
+                            .controlSize(.small)
+                    }
+
+                    if vm.showingAddModel {
+                        Divider().opacity(0.2)
+                        HStack(spacing: 8) {
+                            TextField("https://huggingface.co/owner/repo or owner/repo:Q4_K_M", text: $vm.huggingFaceInput)
+                                .textFieldStyle(.roundedBorder)
+                                .font(.system(size: 11.5, design: .monospaced))
+                                .onSubmit { vm.addModelFromHuggingFace() }
+                            Button("Download") { vm.addModelFromHuggingFace() }
+                                .controlSize(.small)
+                        }
+                        Text("Paste any Hugging Face GGUF URL or repo — Coldstart auto-picks the right quant for your Mac's RAM.")
+                            .font(.system(size: 10.5))
+                            .foregroundColor(.white.opacity(0.5))
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.cardSurface))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.cardBorder, lineWidth: 1))
             }
 
             // Presets

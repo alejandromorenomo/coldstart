@@ -1,6 +1,6 @@
 # Coldstart
 
-> Bare-metal offline AI coding workstation for Apple Silicon Macs (M1–M5, 16 GB–128 GB+). Automatically compiles `llama.cpp` with Metal, downloads the hardware-matched quantization of Meta's Muse Glimmer 1.5 (30B), and wires it into Claude Code (with KV prefix caching preserved), Direct Chat, or a local OpenAI + Anthropic API server.
+> Bare-metal offline AI coding workstation for Apple Silicon Macs (M1–M5, 16 GB–128 GB+). Automatically compiles `llama.cpp` with Metal, downloads Meta's Muse Glimmer 1.5 (30B) by default — or any GGUF model from a Hugging Face URL/repo — and wires it into Claude Code (with KV prefix caching preserved), Direct Chat, or a local OpenAI + Anthropic API server.
 
 ## Quick Summary for Agents
 - Language: Native Swift 5.10+ (SwiftPM, SwiftUI, AppKit, zero third-party dependencies)
@@ -32,7 +32,9 @@
 
 ## Core Commands
 - `coldstart hardware`: Detect Apple Silicon chip, RAM, P/E cores, bandwidth, and print recommended quant/context/threads
-- `coldstart setup [--quant UD-Q2_K_XL|UD-Q3_K_XL|UD-Q4_K_XL|UD-Q6_K_XL] [--vision|--no-vision] [--rebuild-llama]`: Provision `llama.cpp` + model weights
+- `coldstart setup [--quant UD-Q2_K_XL|UD-Q3_K_XL|UD-Q4_K_XL|UD-Q6_K_XL] [--vision|--no-vision] [--rebuild-llama]`: Provision `llama.cpp` + default Muse Glimmer 1.5 weights
+- `coldstart add <hf-url | owner/repo[:quant] | /path/to/model.gguf> [--quant Q4_K_M] [--vision|--no-vision]`: Resolve, download, register, and activate any Hugging Face GGUF or local model
+- `coldstart models` / `coldstart use <id>` / `coldstart remove <id> [--delete-file]`: Manage installed models
 - `coldstart doctor`: Run 7-point preflight health check (exit 0 = ready, exit 1 = missing required dependency/model)
 - `coldstart run [--profile fast|balanced|deep|max] [--mode claude|cli|server] [--dir PATH]`: Boot server & launch workspace
 - `coldstart status`: Query live `/health`, Prometheus `/metrics` (prefill/decode tok/s, KV cache ratio), and RSS memory

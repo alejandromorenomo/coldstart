@@ -1,11 +1,7 @@
 import Foundation
 
-/// Exact memory footprint model for Muse Glimmer 1.5 (30B, hybrid SWA + Global GQA).
-///
-/// Architecture facts:
-/// - 52 total layers: 39 Sliding Window Attention (window = 2,048) + 13 Global Attention
-/// - 2 KV heads, head_dim = 128, K and V tensors
-/// - Optional BF16 vision projector (mmproj): ~3.59 GiB
+/// Memory footprint estimator for Muse Glimmer 1.5 (exact hybrid 39-SWA + 13-Global math)
+/// and arbitrary Hugging Face / local GGUF models (actual file size + conservative GQA KV model).
 public struct MemoryEstimate: Equatable, Sendable {
     public let weightsGiB: Double
     public let visionGiB: Double
@@ -27,16 +23,36 @@ public enum MemoryEstimator {
 
     public static func estimate(for config: AppConfig, actualModelBytes: UInt64? = nil) -> MemoryEstimate {
         let gib = 1024.0 * 1024.0 * 1024.0
-        let modelBytes = actualModelBytes ?? config.quant.approxBytes
+        let active = config.activeModel
+
+        let modelBytes: UInt64
+        if let actual = actualModelBytes, actual > 0 {
+            modelBytes = actual
+        } else if active.approxBytes > 0 {
+            modelBytes = active.approxBytes
+        } else {
+            modelBytes = config.quant.approxBytes
+        }
+
         let weightsGiB = Double(modelBytes) / gib
         let visionGiB = config.enableVision ? Double(ModelCatalog.visionProjectorApproxBytes) / gib : 0.0
 
-        let swaTokens = Double(swaWindowTokens + config.ubatchSize)
-        let swaBytes = Double(swaLayers * kvHeads * headDim * 2) * config.kvType.bytesPerElement * swaTokens
-        let swaGiB = swaBytes / gib
+        let swaGiB: Double
+        let globalGiB: Double
 
-        let globalBytes = Double(globalLayers * kvHeads * headDim * 2) * config.kvType.bytesPerElement * Double(config.contextSize.rawValue)
-        let globalGiB = globalBytes / gib
+        if active.isMuseGlimmer {
+            let swaTokens = Double(swaWindowTokens + config.ubatchSize)
+            let swaBytes = Double(swaLayers * kvHeads * headDim * 2) * config.kvType.bytesPerElement * swaTokens
+            swaGiB = swaBytes / gib
+
+            let globalBytes = Double(globalLayers * kvHeads * headDim * 2) * config.kvType.bytesPerElement * Double(config.contextSize.rawValue)
+            globalGiB = globalBytes / gib
+        } else {
+            // Generic GQA estimate (~48 layers, 4 KV heads, 128 dim -> ~1.5 GiB per 128K at q8_0)
+            swaGiB = 0.0
+            let genericBytesPerToken = Double(48 * 4 * 128 * 2) * config.kvType.bytesPerElement
+            globalGiB = (genericBytesPerToken * Double(config.contextSize.rawValue)) / gib
+        }
 
         let runtimeOverheadGiB = config.batchSize >= 2048 ? 1.45 : 1.15
 

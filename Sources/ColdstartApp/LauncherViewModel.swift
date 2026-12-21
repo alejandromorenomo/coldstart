@@ -13,6 +13,8 @@ final class LauncherViewModel: ObservableObject {
     @Published var statusBanner: String? = nil
     @Published var hoveredPreset: Preset? = nil
     @Published var selectedTab: AppTab = .launcher
+    @Published var showingAddModel: Bool = false
+    @Published var huggingFaceInput: String = ""
 
     enum AppTab: String, CaseIterable, Identifiable {
         case launcher = "Launcher"
@@ -25,6 +27,7 @@ final class LauncherViewModel: ObservableObject {
     let logger: TelemetryLogger
     let controller: ProcessController
     private var pollTask: Task<Void, Never>?
+    private var lastConfigMTime: Date?
 
     init(paths: RuntimePaths = .default()) {
         self.paths = paths
@@ -35,6 +38,7 @@ final class LauncherViewModel: ObservableObject {
         let hw = HardwareProfile.detect(diskCheckURL: paths.stateDir)
         let loaded = store.load(fallback: { HardwareAdvisor.defaultConfig(for: hw, homeDir: paths.homeDir.path) })
         self.config = loaded
+        self.lastConfigMTime = (try? FileManager.default.attributesOfItem(atPath: paths.configFile.path))?[.modificationDate] as? Date
         self.systemSnapshot = SystemProbe.runPreflight(paths: paths, config: loaded)
 
         startPolling()
@@ -84,6 +88,7 @@ final class LauncherViewModel: ObservableObject {
     func persistConfig() {
         do {
             try store.save(config)
+            lastConfigMTime = (try? FileManager.default.attributesOfItem(atPath: paths.configFile.path))?[.modificationDate] as? Date
             systemSnapshot = SystemProbe.runPreflight(paths: paths, config: config)
         } catch {
             statusBanner = "Failed to save config: \(error.localizedDescription)"
@@ -141,6 +146,64 @@ final class LauncherViewModel: ObservableObject {
             await controller.stop()
             await refreshTelemetry()
             statusBanner = "Stopped local llama-server and freed RAM"
+        }
+    }
+
+    func selectModel(id: String) {
+        if config.selectModel(id: id) {
+            persistConfig()
+            statusBanner = "Active model: \(config.activeModel.displayName)"
+        }
+    }
+
+    func addModelFromHuggingFace() {
+        let raw = huggingFaceInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else {
+            statusBanner = "Paste a Hugging Face URL or owner/repo first"
+            return
+        }
+        do {
+            _ = try ModelCatalog.parseSource(raw)
+        } catch {
+            statusBanner = error.localizedDescription
+            return
+        }
+        let escaped = raw.replacingOccurrences(of: "'", with: "'\\''")
+        showingAddModel = false
+        huggingFaceInput = ""
+        openInTerminal(arguments: "add '\(escaped)'", eventName: "gui_add_hf_model")
+        statusBanner = "Downloading model in Terminal..."
+    }
+
+    func chooseLocalGGUF() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Add GGUF Model"
+        if panel.runModal() == .OK, let url = panel.url {
+            guard url.pathExtension.lowercased() == "gguf" else {
+                statusBanner = "Please select a .gguf model file"
+                return
+            }
+            let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? UInt64) ?? 0
+            let names = ModelCatalog.deriveNames(from: url.lastPathComponent, repoID: nil)
+            let entry = ModelEntry(
+                id: names.id,
+                displayName: names.displayName,
+                alias: names.alias,
+                filename: url.lastPathComponent,
+                repoID: nil,
+                downloadURL: nil,
+                localPath: url.path,
+                mmprojPath: nil,
+                approxBytes: size,
+                isMuseGlimmer: url.lastPathComponent.lowercased().contains("muse-glimmer")
+            )
+            config.upsertModel(entry, setActive: true)
+            persistConfig()
+            showingAddModel = false
+            statusBanner = "Added local model: \(entry.displayName)"
         }
     }
 
@@ -202,6 +265,15 @@ final class LauncherViewModel: ObservableObject {
     }
 
     func refreshTelemetry() async {
+        if let mtime = (try? FileManager.default.attributesOfItem(atPath: paths.configFile.path))?[.modificationDate] as? Date,
+           lastConfigMTime != mtime {
+            lastConfigMTime = mtime
+            let reloaded = store.load(fallback: { self.config })
+            if reloaded != config {
+                config = reloaded
+            }
+        }
+
         systemSnapshot = SystemProbe.runPreflight(paths: paths, config: config)
         let state = await controller.currentState()
         serverState = state

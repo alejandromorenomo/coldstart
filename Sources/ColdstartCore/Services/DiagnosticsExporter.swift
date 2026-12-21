@@ -23,8 +23,8 @@ public enum DiagnosticsExporter {
         lines.append("")
 
         lines.append("--- Active Configuration ---")
-        lines.append("Preset: \(config.matchingPreset?.rawValue ?? "custom") | Quant: \(config.quant.rawValue) | Vision: \(config.enableVision) | Fingerprint: \(config.serverFingerprint)")
-        lines.append("Mode: \(config.mode.rawValue) | Effort: \(config.effort.rawValue) | Context: \(config.contextSize.label) | KV: \(config.kvType.rawValue)")
+        lines.append("Model: \(config.activeModel.displayName) (\(config.effectiveAlias)) | Vision: \(config.enableVision) | Fingerprint: \(config.serverFingerprint)")
+        lines.append("Preset: \(config.matchingPreset?.rawValue ?? "custom") | Mode: \(config.mode.rawValue) | Effort: \(config.effort.rawValue) | Context: \(config.contextSize.label) | KV: \(config.kvType.rawValue)")
         lines.append("Threads: -t \(config.cpuThreads) -tb \(config.batchThreads) | Workspace: \(config.projectDir) | Port: \(config.port)")
         let est = MemoryEstimator.estimate(for: config)
         lines.append(String(format: "Est. RAM: %.2f GiB (weights %.2f + vision %.2f + SWA %.2f + Global KV %.2f + Runtime %.2f)", est.totalGiB, est.weightsGiB, est.visionGiB, est.swaCacheGiB, est.globalCacheGiB, est.runtimeOverheadGiB))

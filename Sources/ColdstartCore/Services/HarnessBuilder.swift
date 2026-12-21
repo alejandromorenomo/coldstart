@@ -26,14 +26,15 @@ public enum HarnessBuilder {
         var env = baseEnvironment
         let baseURL = "http://127.0.0.1:\(config.port)"
 
+        let alias = config.effectiveAlias
         env["ANTHROPIC_BASE_URL"] = baseURL
         env["ANTHROPIC_AUTH_TOKEN"] = "coldstart-offline"
         env["ANTHROPIC_API_KEY"] = ""
-        env["ANTHROPIC_MODEL"] = config.modelAlias
-        env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = config.modelAlias
-        env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = config.modelAlias
-        env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = config.modelAlias
-        env["CLAUDE_CODE_SUBAGENT_MODEL"] = config.modelAlias
+        env["ANTHROPIC_MODEL"] = alias
+        env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = alias
+        env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = alias
+        env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = alias
+        env["CLAUDE_CODE_SUBAGENT_MODEL"] = alias
         env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] = String(config.contextSize.rawValue)
         env["CLAUDE_CODE_DISABLE_1M_CONTEXT"] = "1"
         env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
@@ -57,7 +58,7 @@ public enum HarnessBuilder {
         let settingsJSON = (try? encoder.encode(settingsPayload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
 
         var args = [
-            "--model", config.modelAlias,
+            "--model", alias,
             "--settings", settingsJSON
         ]
         args.append(contentsOf: extraArgs)

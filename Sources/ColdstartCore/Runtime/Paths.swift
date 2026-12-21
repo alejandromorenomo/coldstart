@@ -68,6 +68,41 @@ public struct RuntimePaths: Sendable, Equatable {
         return managed
     }
 
+    public func resolveActiveModelFile(for config: AppConfig) -> URL {
+        let active = config.activeModel
+        if let path = active.localPath, !path.isEmpty {
+            return URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+        }
+        if active.isMuseGlimmer {
+            return resolveModelFile(filename: active.filename, explicitOverride: config.customModelPath)
+        }
+        let repoFolder = (active.repoID ?? "custom").replacingOccurrences(of: "/", with: "--")
+        return stateDir
+            .appendingPathComponent("models", isDirectory: true)
+            .appendingPathComponent(repoFolder, isDirectory: true)
+            .appendingPathComponent(active.filename)
+    }
+
+    public func resolveVisionProjectorFile(for config: AppConfig) -> URL? {
+        guard config.enableVision else { return nil }
+        let active = config.activeModel
+        if let mm = active.mmprojPath, !mm.isEmpty {
+            return URL(fileURLWithPath: (mm as NSString).expandingTildeInPath)
+        }
+        if active.isMuseGlimmer {
+            return resolveModelFile(filename: ModelCatalog.visionProjectorFilename)
+        }
+        return nil
+    }
+
+    public func customModelDestination(repoID: String?, filename: String) -> URL {
+        let folder = (repoID ?? "custom").replacingOccurrences(of: "/", with: "--")
+        return stateDir
+            .appendingPathComponent("models", isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
+            .appendingPathComponent(filename)
+    }
+
     public static func `default`(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         environment: [String: String] = ProcessInfo.processInfo.environment
