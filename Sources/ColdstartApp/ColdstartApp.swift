@@ -14,16 +14,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hosting = NSHostingView(rootView: contentView)
 
         let screenHeight = NSScreen.main?.visibleFrame.height ?? 800
-        let initialHeight = min(690, max(540, screenHeight - 48))
+        let initialHeight = min(710, max(580, screenHeight - 28))
 
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 580, height: initialHeight),
+            contentRect: NSRect(x: 0, y: 0, width: 650, height: initialHeight),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        window.minSize = NSSize(width: 520, height: 520)
-        window.maxSize = NSSize(width: 720, height: max(900, screenHeight))
+        window.minSize = NSSize(width: 580, height: 540)
+        window.maxSize = NSSize(width: 820, height: max(920, screenHeight))
         window.title = "Coldstart"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden

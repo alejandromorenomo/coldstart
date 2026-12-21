@@ -78,7 +78,7 @@ struct MainView: View {
                     .padding(.vertical, 10)
             }
         }
-        .frame(minWidth: 520, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
+        .frame(minWidth: 560, maxWidth: .infinity, minHeight: 540, maxHeight: .infinity)
         .background(Color.bgCanvas)
         .preferredColorScheme(.dark)
     }
@@ -172,7 +172,7 @@ struct MainView: View {
                             .foregroundColor(Color.signalRed)
                     }
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                     ForEach(Preset.allCases) { preset in
                         PresetCard(
                             preset: preset,

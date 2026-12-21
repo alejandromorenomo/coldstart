@@ -17,33 +17,35 @@ struct PresetCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(preset.title)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundColor(.white)
-                    Spacer()
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
                     ZStack {
                         Circle()
                             .strokeBorder(isSelected ? Color.signalRed : Color.white.opacity(0.25), lineWidth: 1.5)
-                            .frame(width: 15, height: 15)
+                            .frame(width: 14, height: 14)
                         if isSelected {
                             Circle()
                                 .fill(Color.signalRed)
-                                .frame(width: 8, height: 8)
+                                .frame(width: 7.5, height: 7.5)
                         }
                     }
                 }
-                Text(preset.subtitle)
-                    .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.65))
-                    .lineLimit(1)
                 Text(preset.spec)
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
-                    .foregroundColor(isSelected ? Color.signalRed.opacity(0.95) : .white.opacity(0.45))
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(isSelected ? Color.signalRed.opacity(0.95) : .white.opacity(0.55))
+                    .lineLimit(1)
+                Text(preset.subtitle)
+                    .font(.system(size: 10))
+                    .foregroundColor(.white.opacity(0.55))
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
